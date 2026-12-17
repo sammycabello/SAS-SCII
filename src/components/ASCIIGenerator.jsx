@@ -746,8 +746,11 @@ const ASCIIGenerator = () => {
     }
 
     
+    const frameW = Math.max(1, Math.floor(currentSettings.width || 0))
+    const frameH = Math.max(1, Math.floor(currentSettings.height || 0))
+
     let imageData
-    const inputHash = `${currentSettings.inputMode}-${currentSettings.width}-${currentSettings.height}-${currentSettings.inputMode === 'Image' ? imageRef.current?.src : ''}-${currentSettings.inputMode === 'Video' ? videoRef.current?.currentTime : ''}`
+    const inputHash = `${currentSettings.inputMode}-${frameW}-${frameH}-${currentSettings.inputMode === 'Image' ? imageRef.current?.src : ''}-${currentSettings.inputMode === 'Video' ? videoRef.current?.currentTime : ''}`
 
     
     if (currentSettings.inputMode === 'Image' && imageRef.current) {
@@ -755,11 +758,11 @@ const ASCIIGenerator = () => {
         imageData = imageDataCacheRef.current
       } else {
         const tempCanvas = document.createElement('canvas')
-        tempCanvas.width = currentSettings.width
-        tempCanvas.height = currentSettings.height
+        tempCanvas.width = frameW
+        tempCanvas.height = frameH
         const tempCtx = tempCanvas.getContext('2d')
-        tempCtx.drawImage(imageRef.current, 0, 0, currentSettings.width, currentSettings.height)
-        imageData = tempCtx.getImageData(0, 0, currentSettings.width, currentSettings.height)
+        tempCtx.drawImage(imageRef.current, 0, 0, frameW, frameH)
+        imageData = tempCtx.getImageData(0, 0, frameW, frameH)
         imageDataCacheRef.current = imageData
         lastInputHashRef.current = inputHash
         edgeMapCacheRef.current = null 
@@ -767,26 +770,26 @@ const ASCIIGenerator = () => {
     } else if (currentSettings.inputMode === 'Video' && videoRef.current) {
       
       const tempCanvas = document.createElement('canvas')
-      tempCanvas.width = currentSettings.width
-      tempCanvas.height = currentSettings.height
+      tempCanvas.width = frameW
+      tempCanvas.height = frameH
       const tempCtx = tempCanvas.getContext('2d')
-      tempCtx.drawImage(videoRef.current, 0, 0, currentSettings.width, currentSettings.height)
-      imageData = tempCtx.getImageData(0, 0, currentSettings.width, currentSettings.height)
+      tempCtx.drawImage(videoRef.current, 0, 0, frameW, frameH)
+      imageData = tempCtx.getImageData(0, 0, frameW, frameH)
       edgeMapCacheRef.current = null 
     } else {
       
       if (canvas3DRef.current && rendererRef.current) {
         const gl = rendererRef.current.getContext()
-        const pixels = new Uint8Array(currentSettings.width * currentSettings.height * 4)
-        gl.readPixels(0, 0, currentSettings.width, currentSettings.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+        const pixels = new Uint8Array(frameW * frameH * 4)
+        gl.readPixels(0, 0, frameW, frameH, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
         
         
         const flippedPixels = new Uint8Array(pixels.length)
-        for (let y = 0; y < currentSettings.height; y++) {
-          const srcY = currentSettings.height - 1 - y
-          for (let x = 0; x < currentSettings.width; x++) {
-            const srcIdx = (srcY * currentSettings.width + x) * 4
-            const dstIdx = (y * currentSettings.width + x) * 4
+        for (let y = 0; y < frameH; y++) {
+          const srcY = frameH - 1 - y
+          for (let x = 0; x < frameW; x++) {
+            const srcIdx = (srcY * frameW + x) * 4
+            const dstIdx = (y * frameW + x) * 4
             flippedPixels[dstIdx] = pixels[srcIdx]
             flippedPixels[dstIdx + 1] = pixels[srcIdx + 1]
             flippedPixels[dstIdx + 2] = pixels[srcIdx + 2]
@@ -796,8 +799,8 @@ const ASCIIGenerator = () => {
         
         imageData = new ImageData(
           new Uint8ClampedArray(flippedPixels),
-          currentSettings.width,
-          currentSettings.height
+          frameW,
+          frameH
         )
         edgeMapCacheRef.current = null 
       } else {
